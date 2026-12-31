@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A simple Library Management System student project built with HTML, CSS and JavaScript.">
+<title>Library Management System</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--light:#f4f7fb;--ink:#182230;--muted:#687386;--line:#e5eaf1;--green:#15966b}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#14213d,#2455a6);color:white;padding:28px 18px 34px}
+.wrap{max-width:1050px;margin:auto}header .tag{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.8}
+h1{font-size:clamp(26px,5vw,38px);margin:10px 0 7px}header p{margin:0;color:#dce7ff;line-height:1.5}
+main{max-width:1050px;margin:-18px auto 40px;padding:0 16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px #1c35550b}
+.stat{padding:17px}.stat span{display:block;color:var(--muted);font-size:13px}.stat strong{font-size:27px;display:block;margin-top:7px;color:var(--navy)}
+.panel{padding:20px;margin-top:16px}.panel h2{font-size:19px;margin:0 0 16px}
+.formgrid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px}
+input,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #d8e0eb}
+input{min-width:0;width:100%;background:#fff}button{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.94)}.toolbar{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e5f7ef;color:#08784f;font-size:12px;font-weight:700}
+.status.out{background:#fff1df;color:#a65a00}.smallbtn{padding:7px 10px;font-size:12px;margin:2px}.remove{background:#e9eef7;color:#26364e}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+.notice{font-size:13px;line-height:1.5;color:var(--muted);margin:12px 0 0}
+.empty{text-align:center;color:var(--muted);padding:25px}
+@media(max-width:700px){.formgrid{grid-template-columns:1fr 1fr}.formgrid input:first-child{grid-column:1/-1}.formgrid button{grid-column:1/-1}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:22px}.panel{padding:15px}table{min-width:600px}.tablewrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="tag">Student Project • HTML / CSS / JavaScript</div><h1>📚 Library Management System</h1><p>Organize books, track availability and manage lending in one simple dashboard.</p></div></header>
+<main>
+<section class="stats">
+ <div class="stat"><span>Total books</span><strong id="total">0</strong></div>
+ <div class="stat"><span>Available</span><strong id="available">0</strong></div>
+ <div class="stat"><span>Borrowed</span><strong id="borrowed">0</strong></div>
+</section>
+<section class="panel">
+<h2>Add a new book</h2>
+<form id="bookForm" class="formgrid">
+ <input id="bookName" placeholder="Book title" required maxlength="70">
+ <input id="author" placeholder="Author name" required maxlength="50">
+ <input id="isbn" placeholder="Book ID / ISBN" required maxlength="25">
+ <button type="submit">+ Add Book</button>
+</form>
+<p class="notice">Enter a title, author and unique Book ID. Your demo data is saved in this browser on this device.</p>
+</section>
+<section class="panel">
+<h2>Book collection</h2>
+<div class="toolbar"><input id="search" placeholder="Search by title, author or ID…"><button type="button" id="reset" class="remove">Restore sample books</button></div>
+<div class="tablewrap"><table><thead><tr><th>Book title</th><th>Author</th><th>Book ID</th><th>Status</th><th>Action</th></tr></thead><tbody id="bookRows"></tbody></table></div>
+<div id="empty" class="empty" hidden>No books found. Add a book above.</div>
+</section>
+<section class="panel">
+<h2>About this project</h2>
+<p style="line-height:1.7;color:#586477;margin:0">This is a front-end Library Management System demonstration. It supports adding, searching, borrowing and returning books. It uses browser local storage, so it does not include a shared database, login system or server-side features.</p>
+</section>
+</main>
+<footer>Library Management System • A beginner-friendly academic project</footer>
+<script>
+const samples=[
+ {title:"Introduction to Computer Science",author:"Peter Norton",isbn:"BK-001",borrowed:false},
+ {title:"Learning HTML and CSS",author:"Jon Duckett",isbn:"BK-002",borrowed:false},
+ {title:"JavaScript for Beginners",author:"Mark Myers",isbn:"BK-003",borrowed:true}
+];
+let books;
+try{books=JSON.parse(localStorage.getItem("libraryBooks"))||samples}catch(e){books=samples}
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("libraryBooks",JSON.stringify(books));render()}
+function render(){
+ $("total").textContent=books.length;
+ $("available").textContent=books.filter(b=>!b.borrowed).length;
+ $("borrowed").textContent=books.filter(b=>b.borrowed).length;
+ const q=$("search").value.toLowerCase();
+ const filtered=books.filter(b=>[b.title,b.author,b.isbn].some(v=>v.toLowerCase().includes(q)));
+ $("bookRows").innerHTML="";
+ $("empty").hidden=filtered.length!==0;
+ filtered.forEach(b=>{
+  const tr=document.createElement("tr");
+  [b.title,b.author,b.isbn].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  const status=document.createElement("td");status.innerHTML=b.borrowed?'<span class="status out">Borrowed</span>':'<span class="status">Available</span>';tr.appendChild(status);
+  const action=document.createElement("td");
+  const toggle=document.createElement("button");toggle.className="smallbtn";toggle.textContent=b.borrowed?"Return":"Borrow";toggle.addEventListener("click",()=>{b.borrowed=!b.borrowed;save()});
+  const del=document.createElement("button");del.className="smallbtn remove";del.textContent="Delete";del.addEventListener("click",()=>{if(confirm("Delete this book?")){books=books.filter(x=>x!==b);save()}});
+  action.append(toggle,del);tr.appendChild(action);$("bookRows").appendChild(tr);
+ });
+}
+$("bookForm").addEventListener("submit",e=>{
+ e.preventDefault();const title=$("bookName").value.trim(),author=$("author").value.trim(),isbn=$("isbn").value.trim();
+ if(books.some(b=>b.isbn.toLowerCase()===isbn.toLowerCase())){alert("This Book ID already exists. Please use a unique ID.");return}
+ books.push({title,author,isbn,borrowed:false});e.target.reset();save();
+});
+$("search").addEventListener("input",render);
+$("reset").addEventListener("click",()=>{if(confirm("Restore the three sample books? This replaces your current list.")){books=samples.map(b=>({...b}));save()}});
+render();
+</script>
+</body>
+</html>
