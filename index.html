@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library Management System</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f4f6fb;color:#172033;margin:0;padding:24px}
+main{max-width:950px;margin:24px auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 8px 30px #17203312}
+h1{margin-top:0;color:#254b91}p{color:#526078}.form{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input{padding:11px;border:1px solid #cbd5e1;border-radius:8px;flex:1;min-width:160px;font-size:15px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#2459a6;color:white;cursor:pointer}
+button.danger{background:#b42318}button.secondary{background:#526078}
+.stats{padding:12px;background:#eef4ff;border-radius:8px;margin:16px 0}
+table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5eaf1}th{background:#f8fafc}
+@media(max-width:600px){body{padding:10px}main{padding:17px}table{font-size:13px}th,td{padding:8px}}
+</style>
+</head>
+<body><main>
+<h1>Library Management System</h1>
+<p>বই যোগ করুন, বই খুঁজুন, ধার দিন এবং ফেরত নিন।</p>
+<div class="form">
+<input id="bookTitle" placeholder="বইয়ের নাম" aria-label="বইয়ের নাম">
+<input id="bookAuthor" placeholder="লেখকের নাম" aria-label="লেখকের নাম">
+<button onclick="addBook()">বই যোগ করুন</button>
+</div>
+<input id="search" style="width:100%" placeholder="বই বা লেখকের নাম দিয়ে খুঁজুন..." oninput="renderBooks()">
+<div class="stats" id="stats"></div>
+<table><thead><tr><th>বইয়ের নাম</th><th>লেখক</th><th>অবস্থা</th><th>কাজ</th></tr></thead><tbody id="bookRows"></tbody></table>
+</main>
+<script>
+const STORAGE_KEY="libraryManagementBooks_v1";
+let books=[];try{books=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch{books=[]}
+function saveBooks(){localStorage.setItem(STORAGE_KEY,JSON.stringify(books));renderBooks()}
+function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addBook(){const title=bookTitle.value.trim(),author=bookAuthor.value.trim();if(!title||!author){alert("বইয়ের নাম এবং লেখকের নাম লিখুন।");return}books.push({id:Date.now(),title,author,borrowed:false});bookTitle.value="";bookAuthor.value="";saveBooks()}
+function toggleBorrow(id){const b=books.find(x=>x.id===id);if(b){b.borrowed=!b.borrowed;saveBooks()}}
+function deleteBook(id){if(confirm("এই বইটি মুছে ফেলতে চান?")){books=books.filter(x=>x.id!==id);saveBooks()}}
+function renderBooks(){const q=search.value.trim().toLowerCase();const list=books.filter(b=>(b.title+" "+b.author).toLowerCase().includes(q));
+bookRows.innerHTML=list.map(b=>`<tr><td>${escapeHTML(b.title)}</td><td>${escapeHTML(b.author)}</td><td>${b.borrowed?"ধার দেওয়া হয়েছে":"পাওয়া যাচ্ছে"}</td><td><button class="secondary" onclick="toggleBorrow(${b.id})">${b.borrowed?"ফেরত নিন":"ধার দিন"}</button> <button class="danger" onclick="deleteBook(${b.id})">মুছুন</button></td></tr>`).join("");
+stats.textContent=`মোট বই: ${books.length} | পাওয়া যাচ্ছে: ${books.filter(b=>!b.borrowed).length} | ধার দেওয়া: ${books.filter(b=>b.borrowed).length}`;
+if(!list.length)bookRows.innerHTML='<tr><td colspan="4">কোনো বই পাওয়া যায়নি।</td></tr>'}
+renderBooks();
+</script></body></html>
